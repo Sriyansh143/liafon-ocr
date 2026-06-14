@@ -1,53 +1,157 @@
-# Liafon OCR Service
+# 📷 Liafon OCR Service
 
-Optical Character Recognition (OCR) service using Tesseract.js for extracting text from images.
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+[![Tesseract](https://img.shields.io/badge/Tesseract-OCR-orange)](https://github.com/tesseract-ocr/tesseract)
+[![Memory](https://img.shields.io/badge/Memory%20Limit-384MB-green)]()
 
-## Features
+**100% free & open-source** Optical Character Recognition service using Tesseract. All image processing happens server-side to keep mobile clients lightweight and battery-efficient.
 
-- **Single Image OCR**: Extract text from a single image
-- **Batch OCR**: Process multiple images in one request
-- **Multi-language Support**: 100+ languages supported
-- **Confidence Scoring**: Get accuracy metrics for extracted text
-- **Multiple Formats**: Supports JPEG, PNG, GIF, BMP, WebP, TIFF
-- **Zero API Costs**: Runs entirely on your infrastructure
+> ⚠️ **Governed by the [Project Constitution](../liafon-cloud/PROJECT_CONSTITUTION.md)**. Adheres to FOSS-only mandate and thin-client architecture.
 
-## Installation
+## 🎯 Purpose
+
+Provides text extraction from images while maintaining:
+- **Zero API costs** - No Google Vision or AWS Textract fees
+- **Privacy first** - Images never leave your servers
+- **Mobile efficiency** - Heavy image processing on server, small JSON responses
+- **Memory safety** - Strict 384MB container limit with graceful degradation
+
+## 🏗️ Architecture Role
+
+- **Port:** 3002
+- **Memory Limit:** 384MB (includes Tesseract engine)
+- **Function:** Image preprocessing, OCR, text extraction
+- **Dependencies:** Tesseract.js, Sharp (image processing)
+
+## 🚀 Quick Start
+
+### Installation
 
 ```bash
 npm install
-```
-
-## Configuration
-
-Copy `.env.example` to `.env`:
-```bash
 cp .env.example .env
-```
-
-## Usage
-
-### Start the service
-```bash
 npm run dev
 ```
 
-### API Endpoints
+### Docker Deployment (Recommended)
 
-#### Health Check
 ```bash
-GET /health
+# From root directory
+docker-compose up ocr
 ```
 
-#### Single Image OCR
-```bash
-POST /extract
-Content-Type: multipart/form-data
+> 🐳 **Docker includes Tesseract dependencies** - No manual installation needed!
 
-Form data:
-- image: [image file]
-- lang: eng (optional, default: eng)
-- oem: 3 (optional, OCR Engine Mode)
-- psm: 3 (optional, Page Segmentation Mode)
+## 📡 API Endpoints
+
+| Endpoint | Method | Description | Memory Impact |
+| :--- | :--- | :--- | :--- |
+| `/health` | GET | Service health check | Minimal |
+| `/extract` | POST | **Single image OCR** | Medium |
+| `/batch` | POST | **Batch OCR** (multiple images) | High |
+| `/languages` | GET | List supported languages | Low |
+
+## 💡 Usage Examples
+
+### Single Image OCR
+
+```bash
+curl -X POST http://localhost:3002/extract \
+  -F "image=@document.jpg" \
+  -F "lang=eng" \
+  -F "psm=3"
+```
+
+**Response:**
+```json
+{
+  "success": true,
+  "text": "Extracted text content...",
+  "confidence": 94.5,
+  "language": "eng",
+  "processingTime": "1.2s"
+}
+```
+
+### Batch OCR
+
+```bash
+curl -X POST http://localhost:3002/batch \
+  -F "images=@page1.jpg" \
+  -F "images=@page2.jpg" \
+  -F "lang=eng"
+```
+
+### Multi-language Support
+
+```bash
+# English + Spanish
+curl -X POST http://localhost:3002/extract \
+  -F "image=@mixed.jpg" \
+  -F "lang=eng+spa"
+```
+
+## 🔒 Security & Performance
+
+- **File Size Limit:** 10MB max per image
+- **Format Validation:** JPEG, PNG, GIF, BMP, WebP, TIFF only
+- **Rate Limiting:** 50 requests/15min per IP
+- **CORS:** Whitelist-only origins
+- **Graceful Shutdown:** Completes current OCR before exit
+- **Memory Limit:** `NODE_OPTIONS="--max-old-space-size=384"`
+
+## 📊 Supported Languages
+
+100+ languages including:
+- `eng` - English (default)
+- `spa` - Spanish
+- `fra` - French
+- `deu` - German
+- `chi_sim` - Chinese Simplified
+- `jpn` - Japanese
+- `hin` - Hindi
+- `ara` - Arabic
+
+Full list: `GET /languages`
+
+## ⚙️ Configuration Options
+
+| Parameter | Values | Description |
+| :--- | :--- | :--- |
+| `lang` | ISO code | Language(s) for OCR |
+| `oem` | 1, 3 | OCR Engine Mode (3=default) |
+| `psm` | 0-14 | Page Segmentation Mode (3=auto) |
+
+**Recommended PSM values:**
+- `3` - Fully automatic page segmentation (default)
+- `6` - Uniform block of text
+- `7` - Single text line
+- `10` - Single character
+
+## 🐳 Docker Configuration
+
+Multi-stage build with Tesseract pre-installed:
+
+```dockerfile
+FROM node:18-alpine
+RUN apk add --no-cache tesseract-ocr tesseract-ocr-data-eng
+ENV NODE_OPTIONS="--max-old-space-size=384"
+```
+
+## 🤝 Contributing
+
+Follow the **[Project Constitution](../liafon-cloud/PROJECT_CONSTITUTION.md)**:
+1. No paid OCR APIs (Google Vision, AWS Textract, etc.)
+2. Maintain 384MB memory limit
+3. Support batch processing efficiently
+4. Validate file types and sizes strictly
+
+## 📄 License
+
+MIT License - Free for commercial and personal use
+
+---
+*Powered by Tesseract OCR • 100% Open Source • Server-Side Processing*
 ```
 
 Example with curl:
